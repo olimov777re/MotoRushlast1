@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Moto Rush</title>
+  <link rel="icon" href="assets/images/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <!-- ===== Game world ===== -->
+    <canvas id="game" aria-label="Moto Rush game view"></canvas>
+    <div id="nitroFx"></div>
+    <div id="flash"></div>
+    <div id="popups"></div>
+    <div id="countdown"></div>
+    <div id="siren"></div>
+    <div id="cinema"><i></i><strong>WRECKED</strong><i></i></div>
+    <div id="warning" role="alert"></div>
+
+    <!-- ===== Heads-up display ===== -->
+    <section id="hud" class="hidden">
+      <div class="hud-box glass hud-rider">
+        <strong id="hudName">Rider</strong>
+        <span id="hudRoad">One Way</span>
+        <small id="hudEnv">Sunny · Highway</small>
+      </div>
+      <div class="hud-box glass hud-score">
+        <small>SCORE</small>
+        <strong id="hudScore">0</strong>
+      </div>
+      <div class="hud-box glass hud-stats">
+        <div><small>DISTANCE</small><b id="hudDistance">0.00 km</b></div>
+        <div><small>TIME</small><b id="hudTime">00:00</b></div>
+        <div><small>OVERTAKES</small><b id="hudOvertakes">0</b></div>
+        <div><small>LIFE</small><b class="lives">♥ 1</b></div>
+        <div class="condition">
+          <small>BIKE CONDITION <span id="hudCondition">100%</span></small>
+          <div class="bar"><i id="conditionBar"></i></div>
+        </div>
+      </div>
+      <div id="goal" class="glass hidden"></div>
+      <div id="ammo" class="hud-box glass">
+        <div class="nitro-label"><small>PISTOL</small><b id="ammoCount">3/6</b></div>
+        <div id="ammoPips"></div>
+        <div class="bar"><i id="ammoBar"></i></div>
+      </div>
+      <div id="rival" class="glass"><small>RIVAL</small><b id="rivalName"></b><span id="rivalDetail"></span></div>
+      <div id="signal" class="glass hidden"><i></i><b id="signalText"></b></div>
+      <div id="chase" class="glass hidden">
+        <div class="chase-title"><span>POLICE CHASE</span><b id="wantedStars"></b></div>
+        <canvas id="mirror" width="220" height="56" aria-label="Rear-view mirror"></canvas>
+        <small id="chaseText"></small>
+        <div class="bar"><i id="escapeBar"></i></div>
+      </div>
+      <div class="hud-box glass hud-nitro" id="nitroBox">
+        <div class="nitro-label"><small>NITRO</small><b id="hudNitro">0%</b></div>
+        <div class="bar"><i id="nitroBar"></i></div>
+        <small id="nitroHint">Overtake 15 vehicles to charge</small>
+      </div>
+      <div class="hud-speed glass" id="speedo">
+        <strong id="hudSpeed">0</strong>
+        <small>km/h</small>
+      </div>
+      <div id="fps">60 FPS</div>
+      <button id="pauseBtn" class="icon-btn glass" data-action="pause" aria-label="Pause">❚❚</button>
+    </section>
+
+    <!-- ===== Touch controls (phones and tablets) ===== -->
+    <div id="touch" class="hidden">
+      <div>
+        <button data-key="KeyA" aria-label="Move left">◀</button>
+        <button data-key="KeyD" aria-label="Move right">▶</button>
+      </div>
+      <div>
+        <button data-key="Space" aria-label="Fire">FIRE</button>
+        <button data-key="ShiftLeft" aria-label="Nitro">N₂O</button>
+        <button data-key="KeyS" aria-label="Brake">▼</button>
+        <button data-key="KeyW" aria-label="Accelerate">▲</button>
+      </div>
+    </div>
+
+    <!-- ===== Start menu ===== -->
+    <section id="menu" class="screen">
+      <form class="panel glass" id="startForm" autocomplete="off">
+        <h1 class="logo"><span>MOTO</span><em>RUSH</em></h1>
+
+        <div class="menu-tabs row split" role="tablist">
+          <button type="button" class="btn" role="tab" data-action="single" aria-selected="true">Single Player</button>
+          <button type="button" class="btn" role="tab" data-action="multi" aria-selected="false">Multiplayer</button>
+        </div>
+
+        <div id="wallet" class="wallet-bar">
+          <span><b id="menuLevel">Lv 1</b> · <b id="menuCoins">0</b> coins</span>
+          <span id="menuVehicle" class="dim"></span>
+        </div>
+        <div class="row split">
+          <button type="button" class="btn" data-action="garage">Garage &amp; Shop</button>
+          <button type="button" class="btn" data-action="levels">Levels</button>
+        </div>
+
+        <label class="field">Player name
+          <input id="playerName" type="text" maxlength="14" placeholder="Rider">
+        </label>
+
+        <fieldset class="multi-only">
+          <legend>Multiplayer mode (host chooses)</legend>
+          <div class="segmented">
+            <label><input type="radio" name="mpMode" value="duel" checked><span>Separate Worlds<small>Own road, scores compared</small></span></label>
+            <label><input type="radio" name="mpMode" value="shared"><span>Shared World<small>Race on one road</small></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Road type</legend>
+          <div class="segmented roads">
+            <label><input type="radio" name="road" value="oneway" checked><span>One Way</span></label>
+            <label><input type="radio" name="road" value="opposite"><span>Opposite Traffic</span></label>
+            <label><input type="radio" name="road" value="twoway"><span>Two Way</span></label>
+            <label><input type="radio" name="road" value="fourlane"><span>Four Lane Highway</span></label>
+            <label><input type="radio" name="road" value="city"><span>City Streets</span></label>
+            <label><input type="radio" name="road" value="mountain"><span>Mountain Road</span></label>
+            <label><input type="radio" name="road" value="desert"><span>Desert Highway</span></label>
+            <label><input type="radio" name="road" value="forest"><span>Forest Road</span></label>
+            <label><input type="radio" name="road" value="bridge"><span>Bridge</span></label>
+            <label><input type="radio" name="road" value="tunnel"><span>Tunnel</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Difficulty</legend>
+          <div class="segmented">
+            <label><input type="radio" name="difficulty" value="easy"><span>Easy</span></label>
+            <label><input type="radio" name="difficulty" value="medium" checked><span>Medium</span></label>
+            <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
+          </div>
+        </fieldset>
+
+        <label class="field">Location
+          <select id="location">
+            <option value="random">Random</option>
+            <option value="city">City (traffic lights and pedestrians)</option>
+            <option value="highway">Highway</option>
+            <option value="forest">Forest</option>
+            <option value="desert">Desert</option>
+            <option value="bridge">Bridge</option>
+          </select>
+        </label>
+
+        <div class="row">
+          <span>Sound</span>
+          <button type="button" id="soundToggle" class="toggle" aria-pressed="true">ON</button>
+        </div>
+
+        <button type="submit" class="btn primary single-only">Start Game</button>
+        <button type="button" class="btn primary multi-only" data-action="createRoom">Create Room</button>
+        <div class="join multi-only">
+          <input id="joinCode" type="text" maxlength="5" placeholder="CODE" aria-label="Room code">
+          <button type="button" class="btn" data-action="joinRoom">Join Room</button>
+        </div>
+        <p id="menuStatus" class="status multi-only" aria-live="polite"></p>
+        <div class="row split">
+          <button type="button" class="btn ghost" data-action="scores">High Scores</button>
+          <button type="button" class="btn ghost" data-action="settings">Settings</button>
+        </div>
+        <p class="hint"><kbd>W</kbd> gas · <kbd>S</kbd> brake · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>L-Shift</kbd> nitro · <kbd>Space</kbd> shoot · <kbd>Esc</kbd> pause</p>
+      </form>
+    </section>
+
+    <!-- ===== Garage, shop, levels, profile ===== -->
+    <section id="garage" class="screen hidden">
+      <div class="panel glass wide garage">
+        <header class="garage-head">
+          <div><h2>Garage</h2><small id="gMode" class="dim"></small></div>
+          <div class="wallet"><span><b id="gCoins">0</b> coins</span><span>Level <b id="gLevel">1</b></span>
+            <span class="xpbar"><i id="gXp"></i></span></div>
+        </header>
+        <div class="tabs row">
+          <button class="btn" role="tab" data-action="gtab" data-tab="garage">Vehicles</button>
+          <button class="btn" role="tab" data-action="gtab" data-tab="upgrades">Upgrades</button>
+          <button class="btn" role="tab" data-action="gtab" data-tab="levels">Levels</button>
+          <button class="btn" role="tab" data-action="gtab" data-tab="profile">Profile</button>
+        </div>
+        <p id="garageStatus" class="status" aria-live="polite"></p>
+        <div id="garageBody" class="garage-body"></div>
+        <button class="btn primary" data-action="back">Back</button>
+      </div>
+    </section>
+
+    <!-- ===== Multiplayer room ===== -->
+    <section id="lobby" class="screen hidden">
+      <div class="panel glass">
+        <h2>Room</h2>
+        <strong id="roomCode" class="room-code"></strong>
+        <button class="btn" data-action="copyInvite">Copy Invite Link</button>
+        <ul id="lobbyPlayers" class="players"></ul>
+        <p id="lobbyStatus" class="status" aria-live="polite"></p>
+        <button class="btn primary" id="startMatch" data-action="startMatch">Start Match</button>
+        <button class="btn ghost" data-action="leaveRoom">Leave Room</button>
+      </div>
+    </section>
+
+    <!-- ===== Pause menu ===== -->
+    <section id="pause" class="screen hidden">
+      <div class="panel glass narrow">
+        <h2>Paused</h2>
+        <button class="btn primary" data-action="resume">Resume</button>
+        <button class="btn single-run" data-action="restart">Restart</button>
+        <button class="btn" data-action="settings">Settings</button>
+        <button class="btn ghost" data-action="quit">Quit</button>
+      </div>
+    </section>
+
+    <!-- ===== Game over ===== -->
+    <section id="gameover" class="screen hidden">
+      <div class="panel glass">
+        <h2 id="overTitle" class="danger">Game Over</h2>
+        <p id="deathCause" class="cause"></p>
+        <div id="matchResult" class="match-result"></div>
+        <div class="final-score"><small>FINAL SCORE</small><strong id="finalScore">0</strong></div>
+        <dl id="results" class="results"></dl>
+        <p id="earned" class="earned" aria-live="polite"></p>
+        <p id="saveStatus" class="status" aria-live="polite"></p>
+        <button class="btn primary hidden" id="nextBtn" data-action="next">Next level ▶</button>
+        <button class="btn primary" id="againBtn" data-action="restart">Play Again</button>
+        <div class="row split">
+          <button class="btn ghost" data-action="scores">Leaderboard</button>
+          <button class="btn" id="saveBtn" data-action="save">Save Score</button>
+          <button class="btn ghost" data-action="quit">Quit</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Leaderboard ===== -->
+    <section id="leaderboard" class="screen hidden">
+      <div class="panel glass wide">
+        <h2>Top 10 Riders</h2>
+        <div class="tabs row split" role="tablist">
+          <button class="btn" role="tab" data-action="online">Online</button>
+          <button class="btn" role="tab" data-action="local">This device</button>
+        </div>
+        <p id="scoreStatus" class="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Distance</th><th>Time</th><th>Max km/h</th><th>Chases</th><th>Road</th><th>Level</th></tr></thead>
+            <tbody id="scoreRows"></tbody>
+          </table>
+        </div>
+        <button class="btn primary" data-action="back">Back</button>
+      </div>
+    </section>
+
+    <!-- ===== Settings ===== -->
+    <section id="settings" class="screen hidden">
+      <div class="panel glass">
+        <h2>Settings</h2>
+        <label class="field">Music volume
+          <input type="range" id="musicVolume" min="0" max="100">
+        </label>
+        <label class="field">Effects volume
+          <input type="range" id="sfxVolume" min="0" max="100">
+        </label>
+        <label class="field">Graphics quality
+          <select id="quality">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label class="row">Show FPS counter <input type="checkbox" id="showFps"></label>
+        <div class="controls">
+          <h3>Keyboard controls</h3>
+          <ul>
+            <li><kbd>W</kbd> Accelerate</li><li><kbd>S</kbd> Brake</li>
+            <li><kbd>A</kbd> Move left</li><li><kbd>D</kbd> Move right</li>
+            <li><kbd>L-Shift</kbd> Nitro</li><li><kbd>Space</kbd> / <kbd>F</kbd> Shoot</li><li><kbd>Esc</kbd> / <kbd>P</kbd> Pause</li>
+          </ul>
+        </div>
+        <button class="btn" data-action="fullscreen">Toggle Fullscreen</button>
+        <button class="btn primary" data-action="back">Back</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Classic scripts (no modules) so the game also runs straight from disk -->
+  <script src="js/catalog.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/crash.js"></script>
+  <script src="js/city.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/police.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/multiplayer.js"></script>
+  <script src="js/showroom.js"></script>
+  <script src="js/garage.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
